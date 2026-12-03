@@ -1,0 +1,7 @@
+path,label,issue,retained_path,details
+dataset/glass/glass115.jpg,glass,conflicting_labels,,dataset/metal/metal91.jpg
+dataset/glass/glass176.jpg,glass,conflicting_labels,,dataset/plastic/plastic152.jpg
+dataset/glass/glass389.jpg,glass,conflicting_labels,,dataset/plastic/plastic332.jpg
+dataset/metal/metal91.jpg,metal,conflicting_labels,,dataset/glass/glass115.jpg
+dataset/plastic/plastic152.jpg,plastic,conflicting_labels,,dataset/glass/glass176.jpg
+dataset/plastic/plastic332.jpg,plastic,conflicting_labels,,dataset/glass/glass389.jpg

@@ -1,0 +1,7 @@
+label,class_id,found,valid,damaged,removed_as_duplicates,usable,usable_percentage,dimensions_counts,train,val,test
+cardboard,0,403,403,0,0,403,15.9857%,512x384: 403,282,61,60
+glass,1,501,501,0,3,498,19.7541%,512x384: 501,349,75,74
+metal,2,410,410,0,1,409,16.2237%,512x384: 410,286,61,62
+paper,3,594,594,0,0,594,23.5621%,512x384: 594,416,89,89
+plastic,4,482,482,0,2,480,19.0401%,512x384: 482,336,72,72
+trash,5,137,137,0,0,137,5.4344%,512x384: 137,96,20,21
