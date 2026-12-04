@@ -13,3 +13,11 @@ env/
 *.part
 *.swp
 *~
+
+# Entrenamiento local: no publicar datos, entornos ni pesos pesados.
+/runs/
+/tmp/
+/entrega/
+*.pt
+*.pth
+*.onnx

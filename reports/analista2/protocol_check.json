@@ -1,0 +1,29 @@
+{
+  "base_commit": "d372d3c32a5ed98f2e567f060977392d3ad60bb3",
+  "train_samples": 1765,
+  "val_samples": 378,
+  "class_weights": [
+    1.043144208037825,
+    0.8428844317096467,
+    1.0285547785547786,
+    0.7071314102564102,
+    0.8754960317460317,
+    3.064236111111111
+  ],
+  "classes": {
+    "cardboard": 0,
+    "glass": 1,
+    "metal": 2,
+    "paper": 3,
+    "plastic": 4,
+    "trash": 5
+  },
+  "sha256": {
+    "config": "a31c82fe144cf01158b190742c66c36926b5883f119ebd4d6550e8b98869c57e",
+    "train": "428cdcf6f20b1c8c773e661d95fff6e980927edf336df7db9a1f82e827845947",
+    "val": "00f0ea022f922c2f29db51095063d6e12adbfdda8a9790a999bd8f8d14213b6a"
+  },
+  "test_read": false,
+  "split_overlap": false,
+  "python": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]"
+}

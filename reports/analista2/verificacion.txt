@@ -1,0 +1,28 @@
+test_both_real_architectures_forward_and_backward (test_analista2.ProtocolTests.test_both_real_architectures_forward_and_backward) ... ok
+test_loads_only_train_val_and_deterministic_validation (test_analista2.ProtocolTests.test_loads_only_train_val_and_deterministic_validation) ... ok
+test_metrics_with_missing_predictions (test_analista2.ProtocolTests.test_metrics_with_missing_predictions) ... ok
+test_rejects_inconsistent_class_weight (test_analista2.ProtocolTests.test_rejects_inconsistent_class_weight) ... ok
+test_rejects_train_validation_overlap (test_analista2.ProtocolTests.test_rejects_train_validation_overlap) ... ok
+test_rejects_wrong_label_and_path_escape (test_analista2.ProtocolTests.test_rejects_wrong_label_and_path_escape) ... ok
+efficientnet_b0 | cpu | train=6 val=6 | test reservado
+2026-12-04T01:50:28.245374+00:00 | época 1/2 train lote 1/1, pérdida 1.8859, 0.2s
+2026-12-04T01:50:28.325396+00:00 | época 1/2 val lote 1/1, pérdida 1.8142, 0.1s
+2026-12-04T01:50:28.365404+00:00 | VALIDACIÓN época 1: accuracy=0.1667, F1 macro=0.0833; mejor época=1
+2026-12-04T01:50:28.445456+00:00 | época 2/2 train lote 1/1, pérdida 2.0024, 0.1s
+2026-12-04T01:50:28.505441+00:00 | época 2/2 val lote 1/1, pérdida 1.8140, 0.1s
+2026-12-04T01:50:28.515446+00:00 | VALIDACIÓN época 2: accuracy=0.1667, F1 macro=0.0833; mejor época=1
+efficientnet_b0 | cpu | train=6 val=6 | test reservado
+2026-12-04T01:50:28.705493+00:00 | época 1/1 train lote 1/1, pérdida 1.8859, 0.1s
+2026-12-04T01:50:28.765525+00:00 | época 1/1 val lote 1/1, pérdida 1.8142, 0.1s
+2026-12-04T01:50:28.795515+00:00 | VALIDACIÓN época 1: accuracy=0.1667, F1 macro=0.0833; mejor época=1
+efficientnet_b0 | cpu | train=6 val=6 | test reservado
+2026-12-04T01:50:29.025575+00:00 | época 2/2 train lote 1/1, pérdida 2.0024, 0.1s
+2026-12-04T01:50:29.095596+00:00 | época 2/2 val lote 1/1, pérdida 1.8140, 0.1s
+2026-12-04T01:50:29.105601+00:00 | VALIDACIÓN época 2: accuracy=0.1667, F1 macro=0.0833; mejor época=1
+test_resume_matches_uninterrupted_training (test_analista2.ProtocolTests.test_resume_matches_uninterrupted_training) ... ok
+test_weighted_loss_aggregation_incomplete_batch (test_analista2.ProtocolTests.test_weighted_loss_aggregation_incomplete_batch) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.300s
+
+OK

@@ -1,0 +1,10 @@
+{
+  "state": "completed",
+  "model": "efficientnet_b0",
+  "epochs_completed": 1,
+  "stop_reason": "requested_epochs",
+  "best_epoch": 1,
+  "best_val_f1_macro": 0.66695177680449,
+  "test_used": false,
+  "updated_at_utc": "2026-12-04T01:59:14.753624+00:00"
+}

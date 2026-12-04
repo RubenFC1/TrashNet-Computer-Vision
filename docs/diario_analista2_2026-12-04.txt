@@ -1,0 +1,16 @@
+Aportación al Diario de Trabajo Reflexivo
+Avance del 4 de diciembre de 2026
+Guerrero Mendoza Alexis
+Controlador / Analista de Datos 2
+
+Para el avance del 4 de diciembre preparé, con apoyo de IA, el código de entrenamiento de EfficientNet-B0 y ResNet-50. Partí del repositorio y del protocolo compartidos por el coordinador, conservando config.json y las particiones existentes. Ambas arquitecturas se adaptaron a las seis clases de TrashNet y comparten el mismo procedimiento de entrenamiento y validación.
+
+Se verificó que los pesos de la función de pérdida se calculen solamente con entrenamiento, que los aumentos no se apliquen a validación y que el cargador no abra test.csv. También se comprobó la salida de seis clases de ambas redes, la propagación de gradientes, el cálculo de métricas y la recuperación del estado al reanudar. Las ocho pruebas automatizadas pasaron. Sus datos artificiales se distinguen de los resultados experimentales.
+
+Se completó una primera época de EfficientNet-B0 con 1 765 imágenes de entrenamiento y 378 de validación. Se obtuvo una accuracy de 69.58% (263 aciertos de 378) y un F1 macro de 0.6670 en validación. Se guardaron el modelo, las predicciones, las métricas por clase, la matriz de confusión y las curvas. Estos resultados son preliminares: no equivalen a entrenar diez épocas ni a evaluar el conjunto de prueba. ResNet-50 quedó implementado y verificado, pero todavía no se entrenó sobre TrashNet.
+
+La reflexión metodológica central de este avance es que una comparación requiere conservar datos, preprocesamiento y criterios de selección. El F1 macro considera las seis clases con el mismo peso y complementa la accuracy cuando hay desbalance. También es necesario distinguir la clasificación de una imagen de la detección de varios residuos: el modelo actual devuelve una categoría y no localiza objetos.
+
+Durante la preparación se detectó falta de espacio en C, por lo que el proyecto, los datos y el entorno de entrenamiento se instalaron en D. La corrida se ejecutó con CPU. Se registró Python 3.12.14 como diferencia respecto de Python 3.13 recomendado por el coordinador. El código conserva el protocolo de config.json y registra las versiones utilizadas.
+
+Queda continuar el entrenamiento hasta el límite común o la detención temprana, entrenar ResNet-50 y acordar con el Analista 1 el ajuste de todas las capas y los parámetros que no aparecen en config.json. El portavoz debe confirmar con la profesora el cambio de enfoque y su relación con las evidencias clásicas solicitadas. Los prompts, las decisiones y las correcciones de este avance se conservaron en docs/prompts/analista2_2026-12-04.md.

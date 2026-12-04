@@ -1,0 +1,8 @@
+{
+  "predictions_match_val_csv": true,
+  "rows": 378,
+  "metrics_recomputed_match": true,
+  "best_checkpoint_loads": true,
+  "last_checkpoint_epoch": 1,
+  "test_used": false
+}
