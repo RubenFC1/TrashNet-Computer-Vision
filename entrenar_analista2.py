@@ -1,4 +1,4 @@
-"""EfficientNet-B0 y ResNet-50 bajo el protocolo compartido de TrashNet.
+"""Entrenador común de MobileNetV3-Large, EfficientNet-B0 y ResNet-50.
 
 No existe una opción para evaluar test: se reserva para la evaluación final.
 Ejemplo: python entrenar_analista2.py --model efficientnet_b0 --epochs 1
@@ -10,12 +10,11 @@ import argparse
 import csv
 import hashlib
 import json
-import math
 import os
 import platform
 import random
+import shutil
 import subprocess
-import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,7 +30,9 @@ import torchvision
 from torchvision import models, transforms
 
 ROOT = Path(__file__).resolve().parent
+RUN_SCHEMA = 1
 MODELS = {
+    "mobilenet_v3_large": (models.mobilenet_v3_large, models.MobileNet_V3_Large_Weights),
     "efficientnet_b0": (models.efficientnet_b0, models.EfficientNet_B0_Weights),
     "resnet50": (models.resnet50, models.ResNet50_Weights),
 }
@@ -42,7 +43,20 @@ def timestamp():
 
 
 def digest(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def text_digest(path):
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def protocol_signature(root, config=None, include_test=False):
+    config = config or root / "config.json"
+    cfg = json.loads(config.read_text(encoding="utf-8"))
+    splits = ("train", "val", "test") if include_test else ("train", "val")
+    return {"config": text_digest(config), **{
+        name: text_digest(resolve_inside(root, cfg["dataset"]["splits"][name])) for name in splits}}
 
 
 def save_json(path, data):
@@ -124,11 +138,7 @@ def load_protocol(config_path, model_name):
     class_weights = len(rows["train"]) / (len(mapping) * counts.astype(float))
     if not np.allclose(class_weights, cfg["loss"]["weights_by_class_id"], rtol=1e-6):
         raise ValueError("Los conteos de train.csv no coinciden con los pesos de config.json.")
-    _, enum = MODELS[model_name]
-    full_name = cfg["pretrained_weights"][model_name]
-    if full_name != f"{enum.__name__}.IMAGENET1K_V1":
-        raise ValueError(f"Pesos no admitidos por este avance: {full_name}")
-    weights = enum.IMAGENET1K_V1
+    weights = pretrained_weights(cfg, model_name)
     eval_transform = weights.transforms()
     normal = cfg["normalization"]
     if (normal["color_mode"] != "RGB" or not normal["scale_to_unit_interval"]
@@ -155,6 +165,13 @@ def load_protocol(config_path, model_name):
     return cfg, root, rows, class_weights, weights, train_transform, eval_transform, split_paths
 
 
+def pretrained_weights(cfg, model_name):
+    _, enum = MODELS[model_name]
+    if cfg["pretrained_weights"][model_name] != f"{enum.__name__}.IMAGENET1K_V1":
+        raise ValueError(f"Pesos ImageNet incompatibles para {model_name}.")
+    return enum.IMAGENET1K_V1
+
+
 class TrashNetDataset(Dataset):
     def __init__(self, root, rows, transform):
         self.root, self.rows, self.transform = root, rows, transform
@@ -171,10 +188,10 @@ class TrashNetDataset(Dataset):
 
 def build_model(name, weights, classes):
     model = MODELS[name][0](weights=weights)
-    if name == "efficientnet_b0":
-        model.classifier[1] = nn.Linear(model.classifier[1].in_features, classes)
-    else:
+    if name == "resnet50":
         model.fc = nn.Linear(model.fc.in_features, classes)
+    else:
+        model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, classes)
     # Ajuste fino completo. No congelamos capas de manera implícita.
     return model
 
@@ -187,7 +204,7 @@ def seed_everything(seed):
         torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
-    torch.use_deterministic_algorithms(True)
+    torch.use_deterministic_algorithms(True, warn_only=torch.cuda.is_available())
 
 
 def seed_worker(_worker_id):
@@ -221,26 +238,33 @@ def classification_metrics(targets, predictions, class_names):
     }
 
 
-def run_epoch(model, loader, criterion, device, class_names, optimizer=None, progress=None):
+def run_epoch(model, loader, criterion, device, class_names, optimizer=None, progress=None, scaler=None):
     training = optimizer is not None
+    amp = training and scaler is not None and scaler.is_enabled()
     model.train(training)
     total_loss = total_weight = 0.0
     targets, predictions, records = [], [], []
     started = time.perf_counter()
     with torch.set_grad_enabled(training):
         for batch, (images, labels, paths) in enumerate(loader, 1):
-            images, labels = images.to(device), labels.to(device)
+            images = images.to(device, non_blocking=device.type == "cuda")
+            labels = labels.to(device, non_blocking=device.type == "cuda")
             if training:
                 optimizer.zero_grad(set_to_none=True)
-            logits = model(images)
+            with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
+                logits = model(images)
             # Igual que CrossEntropyLoss(weight=..., reduction='mean'), pero
             # acumulamos numerador/denominador para informar bien la pérdida global.
-            loss_sum = criterion(logits, labels)
+            loss_sum = criterion(logits.float(), labels)
             denominator = criterion.weight[labels].sum()
             loss = loss_sum / denominator
             if not torch.isfinite(loss):
                 raise FloatingPointError("Pérdida no finita; se detuvo el experimento.")
-            if training:
+            if amp:
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
+            elif training:
                 loss.backward()
                 optimizer.step()
             total_loss += float(loss_sum.detach())
@@ -253,7 +277,8 @@ def run_epoch(model, loader, criterion, device, class_names, optimizer=None, pro
                 for path, label, pred, probs in zip(paths, labels.cpu().tolist(), predicted.cpu().tolist(), probabilities):
                     records.append({"path": path, "true_class_id": label, "pred_class_id": pred,
                                     "true_label": class_names[label], "pred_label": class_names[pred],
-                                    "confidence": max(probs)})
+                                    "confidence": max(probs),
+                                    **{f"p_{name}": p for name, p in zip(class_names, probs)}})
             if progress:
                 progress(batch, len(loader), len(targets), total_loss / total_weight,
                          time.perf_counter() - started)
@@ -321,7 +346,7 @@ def plot_reports(out, history, best, names):
 
 def train(args):
     config_path = args.config.resolve()
-    cfg, root, rows, class_weights, weights, train_tf, val_tf, split_paths = load_protocol(config_path, args.model)
+    cfg, root, rows, class_weights, weights, train_tf, val_tf, _ = load_protocol(config_path, args.model)
     epochs = args.epochs or cfg["epochs"]
     if not 1 <= epochs <= cfg["epochs"]:
         raise ValueError(f"Las épocas deben estar entre 1 y {cfg['epochs']}.")
@@ -333,11 +358,17 @@ def train(args):
         raise RuntimeError("CUDA no está disponible; selecciona cpu o auto.")
     out = (args.output_dir or root / "runs" / args.model).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    if (out / "manifest.json").exists() and not args.resume:
+    last = out / "last.pt"
+    automatic = getattr(args, "auto_resume", False)
+    resume = args.resume or (automatic and last.is_file())
+    if (out / "manifest.json").exists() and not (resume or automatic):
         raise FileExistsError("Ya existe una ejecución: usa --resume o un --output-dir nuevo.")
     torch.hub.set_dir(str(root / ".cache" / "torch"))
     class_names = [k for k, v in sorted(cfg["dataset"]["class_to_id"].items(), key=lambda item: item[1])]
-    signature = {"config": digest(config_path), **{k: digest(p) for k, p in split_paths.items()}}
+    signature = protocol_signature(root, config_path)
+    amp = device.type == "cuda"
+    settings = {"schema": RUN_SCHEMA, "amp": amp, "device": device.type, "workers": args.num_workers,
+                "trainer": text_digest(__file__)}
     train_gen = torch.Generator().manual_seed(cfg["seed"])
     val_gen = torch.Generator().manual_seed(cfg["seed"] + 1)
     loaders = {}
@@ -346,22 +377,25 @@ def train(args):
                                    shuffle=name == "train", num_workers=args.num_workers,
                                    pin_memory=device.type == "cuda", drop_last=False,
                                    worker_init_fn=seed_worker, generator=gen)
-    model = build_model(args.model, None if args.resume else weights, len(class_names)).to(device)
+    model = build_model(args.model, None if resume else weights, len(class_names)).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["optimizer"]["learning_rate"])
+    scaler = torch.amp.GradScaler("cuda", enabled=amp)
     criterion = nn.CrossEntropyLoss(weight=torch.tensor(class_weights, dtype=torch.float32, device=device), reduction="sum")
     history, best, bad_epochs, start_epoch = [], None, 0, 1
-    if args.resume:
-        checkpoint = torch.load(out / "last.pt", map_location="cpu", weights_only=True)
-        if checkpoint["signature"] != signature or checkpoint["model_name"] != args.model:
-            raise ValueError("El checkpoint no coincide con el modelo, configuración o particiones.")
+    best_predictions = []
+    if resume:
+        checkpoint = torch.load(last, map_location="cpu", weights_only=True)
+        if (checkpoint["signature"] != signature or checkpoint["model_name"] != args.model
+                or checkpoint.get("settings") != settings):
+            raise ValueError("Checkpoint incompatible con el modelo, protocolo o ejecución. Usa otra carpeta.")
         model.load_state_dict(checkpoint["model_state"])
         optimizer.load_state_dict(checkpoint["optimizer_state"])
+        scaler.load_state_dict(checkpoint["scaler_state"])
         history, best, bad_epochs = checkpoint["history"], checkpoint["best_metrics"], checkpoint["bad_epochs"]
+        best_predictions = checkpoint["best_predictions"]
         start_epoch = checkpoint["epoch"] + 1
         restore_rng(checkpoint["rng"], train_gen, val_gen)
-    if start_epoch > epochs or bad_epochs >= cfg["early_stopping"]["patience"]:
-        print("La ejecución ya alcanzó el límite de épocas o early stopping.", flush=True)
-        return
+        del checkpoint
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL).strip()
     except (FileNotFoundError, subprocess.CalledProcessError):
@@ -374,16 +408,30 @@ def train(args):
         "weights": cfg["pretrained_weights"][args.model], "parameters": sum(p.numel() for p in model.parameters()),
         "class_weights_from_train": class_weights.tolist(), "train_samples": len(rows["train"]), "val_samples": len(rows["val"]),
         "test_used": False, "epochs_requested": epochs, "resumed_from_epoch": start_epoch - 1,
-        "fine_tuning": "all_layers", "precision": "float32", "scheduler": None,
+        "fine_tuning": "all_layers", "precision": "amp_fp16" if amp else "float32",
+        "validation_precision": "float32", "scheduler": None, "settings": settings,
+        "gpu": torch.cuda.get_device_name(device) if amp else None, "cuda": torch.version.cuda,
         "optimizer_defaults": {k: v for k, v in optimizer.defaults.items()},
         "train_transform": repr(train_tf), "val_transform": repr(val_tf),
         "unspecified_choices": {"RandomResizedCrop_ratio": [0.75, 4/3], "min_delta": 0.0,
                                 "weight_decay": 0.01, "zero_division": 0, "antialias": True},
     }
-    if args.resume:
+    if resume and start_epoch <= epochs and bad_epochs < cfg["early_stopping"]["patience"]:
         save_json(out / f"resume_epoch_{start_epoch}.json", manifest)
-    else:
+    elif not resume:
         save_json(out / "manifest.json", manifest)
+    def publish_reports():
+        save_csv(out / "history.csv", history[0].keys(), history)
+        save_json(out / "history.json", history)
+        save_json(out / "validation_best.json", best)
+        save_csv(out / "per_class_best.csv", best["per_class"][0].keys(), best["per_class"])
+        save_csv(out / "val_predictions_best.csv", best_predictions[0].keys(), best_predictions)
+        save_csv(out / "confusion_matrix_best.csv", ["true_class", *class_names],
+                 [{"true_class": label, **dict(zip(class_names, best["confusion_matrix"][i]))}
+                  for i, label in enumerate(class_names)])
+        plot_reports(out, history, best, class_names)
+
+    patience = cfg["early_stopping"]["patience"]
     print(f"{args.model} | {device} | train={len(rows['train'])} val={len(rows['val'])} | test reservado", flush=True)
     log = (out / "training.log").open("a", encoding="utf-8", buffering=1)
     def announce(message):
@@ -391,19 +439,18 @@ def train(args):
         print(line, flush=True)
         log.write(line + "\n")
     try:
-        for epoch in range(start_epoch, epochs + 1):
+        if start_epoch > epochs or bad_epochs >= patience:
+            announce("La ejecución ya alcanzó el límite de épocas o early stopping.")
+        epoch_range = range(start_epoch, epochs + 1) if bad_epochs < patience else range(0)
+        for epoch in epoch_range:
             completed = {}
             predictions = []
             for split in ("train", "val"):
                 def progress(batch, batches, samples, loss, seconds):
-                    save_json(out / "status.json", {"state": "running", "model": args.model, "epoch": epoch,
-                              "epochs_requested": epochs, "split": split, "batch": batch, "batches": batches,
-                              "samples_processed": samples, "loss_so_far": loss, "seconds_in_split": seconds,
-                              "updated_at_utc": timestamp(), "test_used": False})
-                    if batch == 1 or batch % 4 == 0 or batch == batches:
+                    if batch == 1 or batch % 15 == 0 or batch == batches:
                         announce(f"época {epoch}/{epochs} {split} lote {batch}/{batches}, pérdida {loss:.4f}, {seconds:.1f}s")
                 completed[split], predictions = run_epoch(model, loaders[split], criterion, device, class_names,
-                                                          optimizer if split == "train" else None, progress)
+                                                          optimizer if split == "train" else None, progress, scaler)
             record = {"epoch": epoch}
             for split, metrics in completed.items():
                 record.update({f"{split}_{key}": metrics[key] for key in ("loss", "accuracy", "f1_macro", "seconds")})
@@ -412,28 +459,32 @@ def train(args):
             if improved:
                 best = {**completed["val"], "epoch": epoch, "model": args.model, "split": "val", "test_used": False}
                 bad_epochs = 0
-                save_checkpoint(out / "best.pt", {"model_name": args.model, "model_state": model.state_dict(),
-                                "config": cfg, "signature": signature, "metrics": best})
-                save_json(out / "validation_best.json", best)
-                save_csv(out / "per_class_best.csv", best["per_class"][0].keys(), best["per_class"])
-                save_csv(out / "val_predictions_best.csv", predictions[0].keys(), predictions)
-                save_csv(out / "confusion_matrix_best.csv", ["true_class", *class_names],
-                         [{"true_class": label, **dict(zip(class_names, best["confusion_matrix"][i]))}
-                          for i, label in enumerate(class_names)])
+                best_predictions = predictions
+                save_checkpoint(out / f"best_epoch_{epoch}.pt", {
+                    "model_name": args.model, "model_state": model.state_dict(),
+                    "config": cfg, "signature": signature, "metrics": best, "schema": RUN_SCHEMA})
             else:
                 bad_epochs += 1
-            save_checkpoint(out / "last.pt", {"model_name": args.model, "model_state": model.state_dict(),
+            save_checkpoint(last, {"model_name": args.model, "model_state": model.state_dict(),
                             "optimizer_state": optimizer.state_dict(), "config": cfg, "signature": signature,
                             "epoch": epoch, "history": history, "best_metrics": best, "bad_epochs": bad_epochs,
-                            "rng": capture_rng(train_gen, val_gen)})
-            save_csv(out / "history.csv", history[0].keys(), history)
-            save_json(out / "history.json", history)
-            plot_reports(out, history, best, class_names)
-            announce(f"VALIDACIÓN época {epoch}: accuracy={completed['val']['accuracy']:.4f}, "
-                     f"F1 macro={completed['val']['f1_macro']:.4f}; mejor época={best['epoch']}")
-            if bad_epochs >= cfg["early_stopping"]["patience"]:
+                            "best_predictions": best_predictions, "scaler_state": scaler.state_dict(),
+                            "settings": settings, "rng": capture_rng(train_gen, val_gen)})
+            publish_reports()
+            for split, metrics in completed.items():
+                announce(f"época {epoch} {split}: pérdida={metrics['loss']:.4f}, accuracy={metrics['accuracy']:.4f}, "
+                         f"F1 macro={metrics['f1_macro']:.4f}, duración={metrics['seconds']:.1f}s")
+            if bad_epochs >= patience:
                 announce("Early stopping: tres épocas sin mejora de F1 macro de validación.")
                 break
+        # last.pt confirma qué snapshot de mejor época es válido tras una interrupción.
+        snapshot = out / f"best_epoch_{best['epoch']}.pt"
+        final = out / "best.pt"
+        if not final.exists() or digest(final) != digest(snapshot):
+            temp = out / "best.pt.tmp"
+            shutil.copyfile(snapshot, temp)
+            temp.replace(final)
+        publish_reports()
         save_json(out / "status.json", {"state": "completed", "model": args.model, "epochs_completed": history[-1]["epoch"],
                   "stop_reason": "early_stopping" if bad_epochs >= cfg["early_stopping"]["patience"] else "requested_epochs",
                   "best_epoch": best["epoch"], "best_val_f1_macro": best["f1_macro"], "test_used": False,
@@ -455,7 +506,9 @@ def main():
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--num-workers", type=int, default=0)
-    parser.add_argument("--resume", action="store_true", help="Continúa desde last.pt al final de la última época guardada.")
+    resume = parser.add_mutually_exclusive_group()
+    resume.add_argument("--resume", action="store_true", help="Exige un last.pt compatible.")
+    resume.add_argument("--auto-resume", action="store_true", help="Reanuda si existe last.pt.")
     args = parser.parse_args()
     if args.epochs is not None and args.epochs < 1:
         parser.error("--epochs debe ser positivo")

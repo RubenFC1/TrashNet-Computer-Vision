@@ -1,0 +1,45 @@
+# Cómo funciona TrashNet AI
+
+TrashNet AI clasifica una foto de un residuo como cartón, vidrio, metal, papel, plástico o basura residual. Busca apoyar la separación en origen y se relaciona con la meta 11.6 del ODS 11, sobre impacto ambiental urbano, y la meta 12.5 del ODS 12, sobre reducción, reciclaje y reutilización de residuos. La aportación del equipo es un prototipo de clasificación académica. [ODS 11](https://sdgs.un.org/goals/goal11) · [ODS 12](https://sdgs.un.org/goals/goal12)
+
+## Datos
+
+TrashNet aporta 2 527 fotografías de 512 × 384. El equipo verificó su decodificación y buscó duplicados. Encontró tres pares idénticos con etiquetas contradictorias y excluyó los seis archivos. Las 2 521 fotografías restantes se repartieron por clase con semilla 42. Hay 1 765 para entrenamiento, 378 para validación y 378 para prueba. El protocolo y el orden de clases están en `config.json`. La auditoría actual compara las rutas y el contenido con el ZIP oficial y comprueba que los CSV coincidan con las versiones originales.
+
+## Redes y transferencia de aprendizaje
+
+Una red neuronal convolucional aprende filtros que responden a patrones visuales. En las primeras capas suelen aparecer bordes y texturas. Las capas posteriores combinan esas señales para representar formas y estructuras. Con transferencia de aprendizaje se parte de pesos entrenados en ImageNet, se reemplaza la salida original por seis logits y se ajusta toda la red a TrashNet.
+
+| Red | Idea principal |
+| --- | --- |
+| MobileNetV3-Large | Usa bloques eficientes con cuellos de botella invertidos y atención a canales. Su diseño busca reducir el costo de inferencia. |
+| EfficientNet-B0 | Usa bloques eficientes derivados de convoluciones separables y sirve como arquitectura base de una familia que escala profundidad, anchura y resolución. |
+| ResNet-50 | Usa conexiones residuales que suman una ruta corta a las transformaciones de los bloques. Estas conexiones facilitan el flujo de gradientes en una red profunda. |
+
+## Entrenamiento, selección y evaluación
+
+Las tres redes reciben imágenes RGB de 224 × 224. Los aumentos aleatorios solo se usan al entrenar. Durante validación, prueba e inferencia se aplican las transformaciones deterministas de los pesos de cada red. AdamW actualiza los pesos con tasa de aprendizaje de 0.0001. La pérdida CrossEntropyLoss pondera cada clase con el inverso de su frecuencia relativa en entrenamiento, de forma que las clases menos frecuentes pesen más. GPU usa AMP FP16 con escalador para entrenar y FP32 para evaluar.
+
+Se guardan el mejor estado según F1 macro de validación y el estado completo para reanudar. El límite es de diez épocas y se detiene tras tres sin mejora. Se elige una arquitectura por el mayor F1 macro de validación. Ante empate exacto, se toma la primera del orden MobileNetV3-Large, EfficientNet-B0 y ResNet-50. Después se evalúan en prueba los tres modelos fijados.
+
+- **Accuracy o exactitud** es la proporción de aciertos totales.
+- **Precisión** mide qué fracción de las predicciones de una clase es correcta.
+- **Recall o sensibilidad** mide qué fracción de los ejemplos reales de una clase se recupera.
+- **F1** es la media armónica de precisión y recall. Su versión macro promedia las seis clases con igual peso.
+- **Matriz de confusión** muestra las clases reales por fila y las predichas por columna. Normalizar por fila permite ver la proporción de cada error dentro de su clase real.
+
+El ZIP incluye predicciones y ejemplos visuales para investigar los errores. El conteo de confusiones indica qué pares conviene revisar. Distinguir causas como reflejos, etiquetas impresas o recortes requiere examinar las imágenes, por lo que el reporte automático conserva las evidencias y no atribuye causas sin revisión.
+
+## Flujo y archivos
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `descargar_datos_analista2.py` y `verificar_trashnet.py` | Descarga oficial y comprobación de datos y particiones. |
+| `entrenar_analista2.py` | Entrena las tres redes y guarda checkpoints, curvas, historial y métricas de validación. |
+| `evaluar_trashnet.py` | Fija el modelo seleccionado, calcula métricas de prueba, genera evidencias y empaqueta la entrega. |
+| `inferencia.py` | Carga el modelo con el orden de clases original y aplica el mismo preprocesamiento que en evaluación. |
+| `importar_resultados_colab.py` | Comprueba el ZIP, conserva las entregas previas y activa el modelo. |
+| `app.py` | Procesa la foto en CPU, muestra las seis probabilidades y las evidencias, y ofrece una orientación de separación. |
+| `validar_entrega.py` | Verifica la inferencia del modelo real importado sobre una foto proporcionada. |
+
+Las probabilidades de Softmax son estimaciones sin calibración. La aplicación avisa cuando la estimación máxima es menor al umbral. Una predicción sobre el material no garantiza su aceptación para reciclaje. El sistema presupone un objeto visible en la imagen, no determina cuántos objetos hay y puede fallar con materiales mezclados, otro tipo de fondo o cambios de iluminación. El desempeño en TrashNet solo caracteriza ese dominio.

@@ -112,7 +112,7 @@ class ProtocolTests(unittest.TestCase):
             outputs = model(torch.randn(2, 3, 224, 224))
             self.assertEqual(tuple(outputs.shape), (2, 6))
             nn.CrossEntropyLoss()(outputs, torch.tensor([0, 5])).backward()
-            head = model.classifier[1] if name == 'efficientnet_b0' else model.fc
+            head = model.fc if name == 'resnet50' else model.classifier[-1]
             self.assertTrue(torch.isfinite(head.weight.grad).all())
             self.assertTrue(next(model.parameters()).requires_grad)
             del model

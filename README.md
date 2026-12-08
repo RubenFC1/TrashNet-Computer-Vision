@@ -1,4 +1,54 @@
-# TrashNet · Preparación del dataset
+# TrashNet AI · Clasificación de residuos
+
+Proyecto universitario de clasificación de imágenes en seis categorías mediante transferencia de aprendizaje. La rama de integración reúne MobileNetV3-Large, EfficientNet-B0 y ResNet-50, un flujo de entrenamiento y evaluación en Google Colab y una demostración local con Streamlit. Los resultados preliminares de EfficientNet-B0 permanecen en [la evidencia del Analista 2](reports/analista2/RESULTADOS.md).
+
+## Entrenar y evaluar en Colab
+
+1. Abre el [notebook de entrenamiento en Colab](https://colab.research.google.com/github/RubenFC1/TrashNet-Computer-Vision/blob/integracion/proyecto-final/notebooks/Entrenamiento_TrashNet_Colab.ipynb).
+2. En **Entorno de ejecución → Cambiar tipo de entorno de ejecución**, selecciona **GPU T4**. Usa **Ejecutar todas** y autoriza el acceso de Colab a Drive.
+3. Descarga **Mi unidad → TrashNet_AI → proyecto_final_v1 → TrashNet_resultados_Colab.zip**. Los estados de reanudación están en `proyecto_final_v1/runs/`. Deja espacio para los tres optimizadores, mejores épocas y el ZIP.
+
+Si se interrumpe Colab, vuelve a ejecutar todas las celdas con la misma carpeta de Drive. Se recuperan las épocas completas y las corridas que ya finalizaron se omiten. `revision_git.txt` fija el código de esa carpeta de resultados. Para repetir un experimento con otra revisión, usa una carpeta de Drive diferente. Ejecuta una sola sesión a la vez en la misma carpeta.
+
+La auditoría de datos verifica hashes y cobertura de las particiones originales sin generar informes nuevos. El entrenamiento usa el disco de Colab para las imágenes y guarda al término de cada época en Drive. Las tres arquitecturas ajustan todas las capas desde el inicio con los mismos criterios, AMP FP16 y GradScaler en entrenamiento, FP32 en validación y prueba, y dos workers. La semilla y el estado de los generadores facilitan reproducir el procedimiento, con posibles diferencias entre GPU o versiones. Se conservan AdamW con `weight_decay=0.01`, recorte con razón 3:4 a 4:3, ausencia de scheduler y mejora estricta para early stopping.
+
+## Aplicación local en Windows
+
+Ejecuta estos comandos una sola vez desde la raíz del proyecto. Se recomienda Python 3.13.
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements-app.txt
+```
+
+Si guardaste el ZIP en Descargas, impórtalo y abre la aplicación así.
+
+```powershell
+.\.venv\Scripts\python.exe importar_resultados_colab.py "$env:USERPROFILE\Downloads\TrashNet_resultados_Colab.zip"
+.\Iniciar_TrashNet.cmd
+```
+
+El importador comprueba los tres modelos, el protocolo, la selección y los hashes de los archivos. Guarda cada entrega en `entrega/resultados/<hash>/`, con modelos en `models/` y métricas y gráficas en `reports/`. `entrega/resultados/ACTIVO` identifica la entrega que usa Streamlit. Se conservan las importaciones anteriores. Desde la aplicación puedes consultar el proyecto antes de importar y clasificar en CPU después de activar el modelo. Cada carga admite JPG, JPEG y PNG. El umbral de aviso empieza en 60 % y se puede ajustar en pantalla.
+
+Tras importar, prueba la inferencia real con una foto propia y luego prueba la misma imagen en la aplicación.
+
+```powershell
+.\.venv\Scripts\python.exe validar_entrega.py "C:\ruta\a\residuo.jpg"
+```
+
+Para ejecutar la validación local con imágenes originales y pruebas sintéticas, primero descarga TrashNet si falta. Las pruebas usan pesos sin entrenar, un modelo pequeño para la reanudación y archivos temporales para la exportación e importación.
+
+```powershell
+.\.venv\Scripts\python.exe descargar_datos_analista2.py
+.\.venv\Scripts\python.exe -m unittest -v test_analista2 test_proyecto_final
+```
+
+Consulta la [explicación del sistema](EXPLICACION_PROYECTO.md), el [registro de integración](docs/prompts/integracion_proyecto_final.md) y la [documentación original del Analista 2](README_ANALISTA2.md). Los reportes históricos mantienen sus instrucciones originales de publicación y de reanudación CPU.
+
+## Preparación original de TrashNet
+
+El flujo final reutiliza estos artefactos versionados. Los comandos de la sección siguiente reproducen el análisis inicial y regeneran los artefactos, por lo que se reservan para reproducir ese objetivo en un entorno independiente.
 
 ## Reproducir
 
