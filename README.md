@@ -14,6 +14,8 @@ ResNet-50 obtuvo el mayor F1 macro en validación. Sobre la prueba reservada ace
 
 La [evaluación externa exploratoria](reports/external_validation/INFORME.md) se realizó aparte con 42 fotografías de Wikimedia Commons. En las 36 de categorías conocidas, ResNet-50 obtuvo **38,89 % de exactitud y 33,66 % de F1 macro**. En las otras seis, el aviso al 60 % se activó cuatro veces. Los resultados externos no forman parte del experimento oficial de TrashNet.
 
+En la [segunda evaluación externa](reports/external_validation_v2/INFORME.md), con 60 fotos de residuos individuales y diez por clase, MobileNetV3-Large obtuvo **53,33 %**, EfficientNet-B0 **61,67 %** y ResNet-50 **43,33 %** de exactitud. Las tres arquitecturas acertaron más casos de fondo sencillo que cotidiano. Ninguna acertó los diez ejemplos evaluados de basura residual. Esta comparación describe las muestras y mantiene la selección original de ResNet-50.
+
 ## Entrenar y evaluar en Colab
 
 1. Abre el [notebook de entrenamiento en Colab](https://colab.research.google.com/github/RubenFC1/TrashNet-Computer-Vision/blob/integracion/proyecto-final/notebooks/Entrenamiento_TrashNet_Colab.ipynb).

@@ -38,10 +38,10 @@ def read_csv(path):
         return list(csv.DictReader(file))
 
 
-def download_missing(rows):
-    PHOTOS.mkdir(exist_ok=True)
+def download_missing(rows, photos=PHOTOS):
+    photos.mkdir(exist_ok=True)
     for row in rows:
-        target = PHOTOS / row["filename"]
+        target = photos / row["filename"]
         if target.is_file():
             continue
         url = row["download_url"]
@@ -105,14 +105,14 @@ def validate_manifest(rows):
             raise ValueError("Nombre de fotografía inválido.")
 
 
-def evaluate(rows, run):
+def evaluate(rows, run, photos=PHOTOS):
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     signature = protocol_signature(ROOT)
     selection = json.loads((run / "selection.json").read_text(encoding="utf-8"))
     if selection["selected_model"] != "resnet50":
         raise ValueError("La entrega activa debe ser la selección final de ResNet-50.")
     torch.set_num_threads(4)
-    images = [open_image(PHOTOS / r["filename"]) for r in rows]
+    images = [open_image(photos / r["filename"]) for r in rows]
     all_predictions = []
     for name in MODELS:
         checkpoint = run / "models" / f"{name}.pt"

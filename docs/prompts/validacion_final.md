@@ -18,3 +18,9 @@ Las evidencias históricas del Analista 2 siguen en `reports/analista2/`. El man
 Se solicitó contrastar los tres modelos ya entrenados con 42 fotos reales ajenas a TrashNet. Se fijaron fuente, licencia, etiqueta y dificultad antes de inferir, y se cotejaron duplicados mediante hashes. Las consultas por lotes a Wikimedia Commons recibieron una limitación temporal de frecuencia. La búsqueda continuó con menos solicitudes simultáneas y se completaron las 42 fotos.
 
 La evaluación CPU mantuvo los pesos, el modelo activo y el aviso original. ResNet-50 acertó 14 de 36 fotos externas de clases conocidas y señaló cuatro de seis fuera de alcance. Dos entradas fuera de alcance recibieron probabilidades superiores al 97 % sin aviso. Los resultados y las limitaciones se documentaron aparte de TrashNet. [Informe externo](../../reports/external_validation/INFORME.md)
+
+## Segunda evaluación externa
+
+El encargo fue evaluar objetos individuales más cercanos al encuadre de TrashNet, con cinco fondos sencillos y cinco cotidianos por clase. Se revisaron ejemplos del dataset y una muestra adicional de la categoría residual para orientar la búsqueda. Se fijaron 60 fotos de Wikimedia Commons con licencia y se añadió el cotejo contra la muestra anterior, incluido el reflejo horizontal en la comparación visual. El código reutilizó la carga de pesos, el preprocesamiento y el cronometraje originales.
+
+Las 180 inferencias en CPU mostraron una mejora de exactitud en las tres redes frente a la primera muestra externa. EfficientNet-B0 obtuvo 61,67 % y ResNet-50 obtuvo 43,33 %. La dificultad de la clase residual persistió. La comparación conservó los resultados de las dos evaluaciones externas y de TrashNet por separado. Como los mismos objetos no se fotografiaron bajo ambos fondos, el resultado no identifica una causa única para las diferencias. [Segundo informe externo](../../reports/external_validation_v2/INFORME.md)

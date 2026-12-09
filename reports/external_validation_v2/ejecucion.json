@@ -1,0 +1,10 @@
+{
+  "manifest_sha256": "6ebabc9d136e4f01606f7b020a935b17f77303e9ab4ad9dda83bec50bc6e49ce",
+  "previous_manifest_sha256": "c96e7d16654b2afaa94fb1eb79b9b92082ef3e2a69c13b816559335694494ca7",
+  "device": "cpu",
+  "torch": "2.9.1+cpu",
+  "threads": 4,
+  "warning_threshold": 0.6,
+  "completed_utc": "2026-12-09T06:58:22.750454+00:00",
+  "inference_timing": "transformación, forward y softmax, sin lectura ni calentamiento"
+}
