@@ -12,6 +12,8 @@ Proyecto universitario de clasificación de imágenes en seis categorías median
 
 ResNet-50 obtuvo el mayor F1 macro en validación. Sobre la prueba reservada acertó **350 de 378**. La confusión más frecuente fue cartón clasificado como papel, con seis casos. La [comparativa original del ZIP](reports/final/comparison.csv) conserva la precisión completa y los tiempos. También están disponibles las [curvas de ResNet-50](reports/final/resnet50/curves.png), su [matriz de prueba](reports/final/resnet50/test_matrix_normalizada.png), los [ejemplos de aciertos y errores](reports/final/resnet50/examples.png) y la [validación local en CPU](reports/final/validacion_cpu.csv). El resultado preliminar de EfficientNet-B0 se conserva en [la evidencia del Analista 2](reports/analista2/RESULTADOS.md).
 
+La [evaluación externa exploratoria](reports/external_validation/INFORME.md) se realizó aparte con 42 fotografías de Wikimedia Commons. En las 36 de categorías conocidas, ResNet-50 obtuvo **38,89 % de exactitud y 33,66 % de F1 macro**. En las otras seis, el aviso al 60 % se activó cuatro veces. Los resultados externos no forman parte del experimento oficial de TrashNet.
+
 ## Entrenar y evaluar en Colab
 
 1. Abre el [notebook de entrenamiento en Colab](https://colab.research.google.com/github/RubenFC1/TrashNet-Computer-Vision/blob/integracion/proyecto-final/notebooks/Entrenamiento_TrashNet_Colab.ipynb).

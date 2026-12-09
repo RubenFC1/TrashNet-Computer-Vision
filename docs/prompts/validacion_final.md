@@ -12,3 +12,9 @@ Integrar el ZIP del entrenamiento terminado en Colab, verificar las evidencias y
 - Para la demostración, la pantalla identifica el modelo activo, muestra las probabilidades de forma horizontal en una escala fija de 0 a 100 %, separa la orientación de reciclaje y deja el umbral en un panel desplegable. La pestaña de resultados incorpora la gráfica comparativa del ZIP.
 
 Las evidencias históricas del Analista 2 siguen en `reports/analista2/`. El manifiesto en `reports/final/bundle.json` corresponde al paquete completo y conserva los hashes de sus archivos, incluidos los pesos que se mantienen en la entrega local.
+
+## Evaluación externa adicional
+
+Se solicitó contrastar los tres modelos ya entrenados con 42 fotos reales ajenas a TrashNet. Se fijaron fuente, licencia, etiqueta y dificultad antes de inferir, y se cotejaron duplicados mediante hashes. Las consultas por lotes a Wikimedia Commons recibieron una limitación temporal de frecuencia. La búsqueda continuó con menos solicitudes simultáneas y se completaron las 42 fotos.
+
+La evaluación CPU mantuvo los pesos, el modelo activo y el aviso original. ResNet-50 acertó 14 de 36 fotos externas de clases conocidas y señaló cuatro de seis fuera de alcance. Dos entradas fuera de alcance recibieron probabilidades superiores al 97 % sin aviso. Los resultados y las limitaciones se documentaron aparte de TrashNet. [Informe externo](../../reports/external_validation/INFORME.md)

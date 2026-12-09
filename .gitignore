@@ -1,4 +1,5 @@
 /dataset/
+/external_photos/
 __pycache__/
 *.py[cod]
 .venv/

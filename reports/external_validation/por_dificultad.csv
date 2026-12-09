@@ -1,0 +1,10 @@
+model,difficulty,n,correct,accuracy
+mobilenet_v3_large,baja,12,3,0.25
+mobilenet_v3_large,media,12,4,0.3333333333333333
+mobilenet_v3_large,alta,12,5,0.4166666666666667
+efficientnet_b0,baja,12,5,0.4166666666666667
+efficientnet_b0,media,12,6,0.5
+efficientnet_b0,alta,12,3,0.25
+resnet50,baja,12,5,0.4166666666666667
+resnet50,media,12,5,0.4166666666666667
+resnet50,alta,12,4,0.3333333333333333
