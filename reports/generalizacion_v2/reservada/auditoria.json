@@ -1,0 +1,14 @@
+{
+  "manifiestos": {
+    "externa_1": "c96e7d16654b2afaa94fb1eb79b9b92082ef3e2a69c13b816559335694494ca7",
+    "externa_2": "6ebabc9d136e4f01606f7b020a935b17f77303e9ab4ad9dda83bec50bc6e49ce",
+    "externa_3": "79b6a54d6689eff64a8fdfc6b0fb3a9e9bae0a7dbdea9723b388fbc52d2a9b39"
+  },
+  "cotejo_sha256": "fb9eb66c11864c873c36056c414a5cb2903598db881a76be9807e525b98f8836",
+  "comparadas": {
+    "trashnet": 2527,
+    "externa_1": 42,
+    "externa_2": 60
+  },
+  "coincidencias": 0
+}

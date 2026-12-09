@@ -105,16 +105,20 @@ def validate_manifest(rows):
             raise ValueError("Nombre de fotografía inválido.")
 
 
-def evaluate(rows, run, photos=PHOTOS):
-    config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-    signature = protocol_signature(ROOT)
+def evaluate(rows, run, photos=PHOTOS, *, config_path=None, model_names=None):
+    original = config_path is None
+    config_path = config_path or ROOT / "config.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    signature = protocol_signature(ROOT, config_path)
     selection = json.loads((run / "selection.json").read_text(encoding="utf-8"))
-    if selection["selected_model"] != "resnet50":
+    if original and selection["selected_model"] != "resnet50":
         raise ValueError("La entrega activa debe ser la selección final de ResNet-50.")
+    if selection.get("protocol") != signature:
+        raise ValueError("La entrega no coincide con el protocolo solicitado.")
     torch.set_num_threads(4)
     images = [open_image(photos / r["filename"]) for r in rows]
     all_predictions = []
-    for name in MODELS:
+    for name in model_names or MODELS:
         checkpoint = run / "models" / f"{name}.pt"
         if digest(checkpoint) != selection["models"][name]["checkpoint_sha256"]:
             raise ValueError(f"Checkpoint distinto al seleccionado en Colab: {name}")

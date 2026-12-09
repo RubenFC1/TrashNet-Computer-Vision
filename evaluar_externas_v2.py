@@ -53,21 +53,15 @@ def variants(path):
                       mirror.resize((32, 32), Image.Resampling.LANCZOS))
 
 
-def audit(rows, previous):
-    official = sorted(DATASET.glob("*/*.jpg"))
-    if len(official) != 2527 or len(previous) != 42:
-        raise ValueError("Faltan imágenes de los conjuntos anteriores.")
-    new = {row["id"]: variants(PHOTOS / row["filename"]) for row in rows}
+def audit_corpora(rows, photos, corpora):
+    new = {row["id"]: variants(photos / row["filename"]) for row in rows}
     if any(new[row["id"]][0][0] != row["sha256"] for row in rows):
         raise ValueError("Las fotos nuevas no coinciden con el manifiesto fijado.")
     for a, b in combinations(new, 2):
         if any(matches(new[a][0], alternate) for alternate in new[b]):
             raise ValueError(f"Coincidencia interna: {a}, {b}")
-    v1 = [PREVIOUS_PHOTOS / row["filename"] for row in previous]
-    if any(digest(path) != row["sha256"] for path, row in zip(v1, previous)):
-        raise ValueError("Las fotos de la primera evaluación no coinciden con su manifiesto.")
-    nearest = {key: {sample: 128 for sample in new} for key in ("trashnet", "external_v1")}
-    for corpus, paths in (("trashnet", official), ("external_v1", v1)):
+    nearest = {key: {sample: 128 for sample in new} for key in corpora}
+    for corpus, paths in corpora.items():
         for path in paths:
             base = fingerprint(path)
             for sample, alternatives in new.items():
@@ -76,6 +70,17 @@ def audit(rows, previous):
                     nearest[corpus][sample] = min(nearest[corpus][sample], distance)
                     if method := matches(base, other):
                         raise ValueError(f"Coincidencia {method}: {sample} frente a {path}")
+    return nearest
+
+
+def audit(rows, previous):
+    official = sorted(DATASET.glob("*/*.jpg"))
+    if len(official) != 2527 or len(previous) != 42:
+        raise ValueError("Faltan imágenes de los conjuntos anteriores.")
+    v1 = [PREVIOUS_PHOTOS / row["filename"] for row in previous]
+    if any(digest(path) != row["sha256"] for path, row in zip(v1, previous)):
+        raise ValueError("Las fotos de la primera evaluación no coinciden con su manifiesto.")
+    nearest = audit_corpora(rows, PHOTOS, {"trashnet": official, "external_v1": v1})
     save_csv(OUT / "cotejo_duplicados.csv", ("id", "min_hamming_trashnet", "min_hamming_externa_v1"),
              [{"id": key, "min_hamming_trashnet": nearest["trashnet"][key],
                "min_hamming_externa_v1": nearest["external_v1"][key]} for key in new])

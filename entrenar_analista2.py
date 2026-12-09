@@ -155,13 +155,36 @@ def load_protocol(config_path, model_name):
     crop, flip = augmentation
     if crop["size"] != cfg["input_size"] or crop["interpolation"] != "from_pretrained_weights":
         raise ValueError("Recorte incompatible con el protocolo.")
-    train_transform = transforms.Compose([
+    train_steps = [
         transforms.RandomResizedCrop(crop["size"], scale=tuple(crop["scale"]),
                                      interpolation=eval_transform.interpolation, antialias=True),
         transforms.RandomHorizontalFlip(p=flip["p"]),
-        transforms.ToTensor(),
-        transforms.Normalize(normal["mean"], normal["std"]),
-    ])
+    ]
+    additional = cfg.get("generalization_augmentation")
+    if additional:
+        color, geometry = additional["color"], additional["geometry"]
+        blur = additional["blur"]
+        fill = [128, 128, 128]
+        train_steps += [
+            transforms.RandomApply([transforms.ColorJitter(
+                brightness=color["brightness"], contrast=color["contrast"],
+                saturation=color["saturation"])], p=color["p"]),
+            transforms.RandomApply([transforms.RandomChoice([
+                transforms.RandomRotation(geometry["rotation_degrees"],
+                                          interpolation=eval_transform.interpolation, fill=fill),
+                transforms.RandomPerspective(distortion_scale=geometry["distortion_scale"], p=1,
+                                             interpolation=eval_transform.interpolation, fill=fill),
+            ])], p=geometry["p"]),
+            transforms.RandomApply([transforms.GaussianBlur(blur["kernel_size"], tuple(blur["sigma"]))],
+                                   p=blur["p"]),
+        ]
+    train_steps.append(transforms.ToTensor())
+    if additional:
+        erase = additional["occlusion"]
+        train_steps.append(transforms.RandomErasing(p=erase["p"], scale=tuple(erase["scale"]),
+                                                   ratio=tuple(erase["ratio"]), value=normal["mean"]))
+    train_steps.append(transforms.Normalize(normal["mean"], normal["std"]))
+    train_transform = transforms.Compose(train_steps)
     return cfg, root, rows, class_weights, weights, train_transform, eval_transform, split_paths
 
 
@@ -356,7 +379,8 @@ def train(args):
                           else "cpu" if args.device == "auto" else args.device)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA no está disponible; selecciona cpu o auto.")
-    out = (args.output_dir or root / "runs" / args.model).resolve()
+    default_runs = "generalizacion-v2" if cfg.get("generalization_augmentation") else ""
+    out = (args.output_dir or root / "runs" / default_runs / args.model).resolve()
     out.mkdir(parents=True, exist_ok=True)
     last = out / "last.pt"
     automatic = getattr(args, "auto_resume", False)
@@ -366,6 +390,11 @@ def train(args):
     torch.hub.set_dir(str(root / ".cache" / "torch"))
     class_names = [k for k, v in sorted(cfg["dataset"]["class_to_id"].items(), key=lambda item: item[1])]
     signature = protocol_signature(root, config_path)
+    existing_manifest = out / "manifest.json"
+    if existing_manifest.exists():
+        stored = json.loads(existing_manifest.read_text(encoding="utf-8"))
+        if stored["signature"] != signature:
+            raise ValueError("El directorio ya contiene otro protocolo. Elige una carpeta independiente.")
     amp = device.type == "cuda"
     settings = {"schema": RUN_SCHEMA, "amp": amp, "device": device.type, "workers": args.num_workers,
                 "trainer": text_digest(__file__)}
