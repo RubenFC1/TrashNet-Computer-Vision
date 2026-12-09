@@ -1,6 +1,7 @@
 """Importa una entrega final de Colab y activa su modelo en la aplicación."""
 import argparse
 import json
+import pickle
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,8 +10,15 @@ from zipfile import BadZipFile, ZipFile
 import torch
 
 from entrenar_analista2 import MODELS, ROOT, digest, protocol_signature
+from exportar_generalizacion import open_experiment, protocol
 from inferencia import load_model
-from resultados import FORMAT, LOCAL_RESULTS, required_files
+from resultados import FORMAT, LOCAL_RESULTS, LOCAL_RESULTS_V2, REPORT_V2, required_files
+
+
+def activate(destination, identifier):
+    pointer = destination / "ACTIVO.tmp"
+    pointer.write_text(identifier + "\n", encoding="utf-8")
+    pointer.replace(destination / "ACTIVO")
 
 
 def import_results(archive_path, destination=LOCAL_RESULTS):
@@ -73,10 +81,43 @@ def import_results(archive_path, destination=LOCAL_RESULTS):
                 raise ValueError("La entrega anterior con este identificador fue alterada. Se conserva.")
         else:
             staged.rename(target)
-        pointer = destination / "ACTIVO.tmp"
-        pointer.write_text(identifier + "\n", encoding="utf-8")
-        pointer.replace(destination / "ACTIVO")
+        activate(destination, identifier)
     return target, selected
+
+
+def import_v2(archive_path, destination=LOCAL_RESULTS_V2):
+    destination = Path(destination)
+    destination.mkdir(parents=True, exist_ok=True)
+    identifier = digest(archive_path)
+    target = destination / identifier
+    cfg, signature = protocol()
+    certified = json.loads((REPORT_V2 / "validacion_colab/selection.json").read_text(encoding="utf-8"))
+    with open_experiment(archive_path, staging_parent=destination) as (staged, selection):
+        if selection != certified or selection["selected_model"] != "mobilenet_v3_large":
+            raise ValueError("El ZIP no corresponde al experimento V2 definitivo documentado.")
+        torch.set_num_threads(min(torch.get_num_threads(), 4))
+        for name in MODELS:
+            model, _, metrics = load_model(staged / f"models/{name}.pt", cfg, name, signature)
+            saved = staged / "reports" / name / "validation_best.json"
+            if metrics != json.loads(saved.read_text(encoding="utf-8")):
+                raise ValueError(f"Las métricas del checkpoint no coinciden con la validación: {name}")
+            del model
+        if target.exists():
+            for source in staged.rglob("*"):
+                if source.is_file():
+                    existing = target / source.relative_to(staged)
+                    if not existing.is_file() or digest(existing) != digest(source):
+                        raise ValueError("La entrega V2 existente fue alterada y se conserva.")
+        else:
+            staged.rename(target)
+        activate(destination, identifier)
+    return target, selection["selected_model"]
+
+
+def import_delivery(archive_path):
+    with ZipFile(archive_path) as archive:
+        experiment = "experiment.json" in archive.namelist()
+    return import_v2(archive_path) if experiment else import_results(archive_path)
 
 
 if __name__ == "__main__":
@@ -84,7 +125,7 @@ if __name__ == "__main__":
     parser.add_argument("zip", type=Path)
     args = parser.parse_args()
     try:
-        folder, model = import_results(args.zip)
-    except (ValueError, OSError, KeyError, RuntimeError, TypeError, EOFError, BadZipFile) as error:
+        folder, model = import_delivery(args.zip)
+    except (ValueError, OSError, KeyError, RuntimeError, TypeError, EOFError, BadZipFile, pickle.UnpicklingError) as error:
         parser.exit(1, f"Importación rechazada: {error}\n")
-    print(f"Modelo activo: {model}\nResultados: {folder}")
+    print(f"Modelo importado: {model}\nResultados: {folder}")

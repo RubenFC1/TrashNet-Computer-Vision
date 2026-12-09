@@ -44,7 +44,7 @@ class ProjectTests(unittest.TestCase):
             self.assertAlmostEqual(sum(p.values()), 1, places=6)
 
     def test_app_without_weights(self):
-        with patch("resultados.active_results", return_value=None):
+        with patch("resultados.active_results", return_value=None), patch("resultados.active_v2", return_value=None):
             page = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
         self.assertFalse(page.exception)
         self.assertTrue(any("Importa los resultados" in item.value for item in page.info))
@@ -105,10 +105,21 @@ class ProjectTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Estructura"):
                     importer.import_results(bad_zip, destination)
                 self.assertEqual(active_results(destination), target)
-                with patch("resultados.active_results", return_value=target):
+                selector_label = "Modelo para esta sesión"
+                with patch("resultados.active_results", return_value=target), patch("resultados.active_v2", return_value=None):
                     page = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
                     self.assertFalse(page.exception)
-                    self.assertTrue(any(item.value == "ResNet-50" for item in page.metric))
+                    selector = next(item for item in page.selectbox if item.label == selector_label)
+                    self.assertEqual(selector.options, ["ResNet-50 V1 · respaldo"])
+                v2_target = root / "importado-v2"
+                v2_target.mkdir()
+                save_json(v2_target / "selection.json", {"selected_model": "mobilenet_v3_large"})
+                with patch("resultados.active_results", return_value=target), patch("resultados.active_v2", return_value=v2_target):
+                    page = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
+                    self.assertFalse(page.exception)
+                    selector = next(item for item in page.selectbox if item.label == selector_label)
+                    self.assertEqual(selector.options, ["MobileNetV3-Large V2 · definitivo", "ResNet-50 V1 · respaldo"])
+                    self.assertEqual(selector.value, "V2")
 
 
 if __name__ == "__main__":

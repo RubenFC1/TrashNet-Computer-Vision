@@ -1,8 +1,12 @@
 # TrashNet AI · Clasificación de residuos
 
-Proyecto universitario de clasificación de imágenes en seis categorías mediante transferencia de aprendizaje. Tras entrenar las tres arquitecturas en Google Colab con una NVIDIA Tesla T4, **ResNet-50** quedó seleccionado para la demostración local con Streamlit.
+Proyecto universitario de clasificación de imágenes en seis categorías mediante transferencia de aprendizaje. La aplicación Streamlit usa **MobileNetV3-Large V2** en CPU. **ResNet-50 V1** se conserva como respaldo local.
 
-## Resultados definitivos
+## Resultados del proyecto
+
+MobileNetV3-Large V2 obtuvo **92,33 % de exactitud y 92,37 % de F1 macro de validación** en la época **8 de 10**. Fue el mayor F1 macro de validación del experimento V2. Con el modelo ya fijado, obtuvo **56,67 % de exactitud y 52,31 % de F1 macro** en la muestra externa reservada, con **34 aciertos de 60**. La referencia ResNet-50 V1 obtuvo 45,00 % de exactitud, 41,40 % de F1 macro y 27 aciertos. Ambos obtuvieron 0 de 10 aciertos en basura residual. [Resultados V2](reports/generalizacion_v2/RESULTADOS.md)
+
+### Validación y prueba histórica de TrashNet · V1
 
 | Arquitectura | Mejor época de 10 | Exactitud val. | F1 macro val. | Exactitud prueba | F1 macro prueba |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -16,7 +20,7 @@ La [evaluación externa exploratoria](reports/external_validation/INFORME.md) se
 
 En la [segunda evaluación externa](reports/external_validation_v2/INFORME.md), con 60 fotos de residuos individuales y diez por clase, MobileNetV3-Large obtuvo **53,33 %**, EfficientNet-B0 **61,67 %** y ResNet-50 **43,33 %** de exactitud. Las tres arquitecturas acertaron más casos de fondo sencillo que cotidiano. Ninguna acertó los diez ejemplos evaluados de basura residual. Esta comparación describe las muestras y mantiene la selección original de ResNet-50.
 
-En el experimento de generalización V2, las tres arquitecturas mejoraron en las dos muestras de diagnóstico. En las 60 fotos reservadas, **MobileNetV3-Large V2 acertó 34/60** frente a **27/60 de ResNet-50 V1**. Ambos acertaron 0/10 en basura residual. El resultado compara arquitecturas y protocolos distintos. ResNet-50 V1 sigue activo y el test oficial de TrashNet se conserva como referencia histórica. [Resultados V2](reports/generalizacion_v2/RESULTADOS.md) · [Protocolo y comandos](reports/generalizacion_v2/PROTOCOLO.md)
+En V2, las tres arquitecturas mejoraron en las dos muestras de diagnóstico. La comparación reservada cambió a la vez la arquitectura y el protocolo de aumentos. El contraste por arquitectura se apoya en las dos muestras ya conocidas. La prueba original de TrashNet se evaluó únicamente con V1 y se conserva como referencia histórica. [Protocolo y comandos](reports/generalizacion_v2/PROTOCOLO.md)
 
 ## Entrenar y evaluar en Colab
 
@@ -30,7 +34,7 @@ La auditoría de datos verifica hashes y cobertura de las particiones originales
 
 ## Aplicación local en Windows
 
-Si ya se importó el ZIP en esta copia del proyecto, basta con ejecutar `.\Iniciar_TrashNet.cmd` y abrir [la aplicación local](http://127.0.0.1:8501). Una copia nueva necesita el ZIP para activar la clasificación. Los informes versionados en `reports/final/` contienen las evidencias ligeras y la selección original.
+Si ya se importó el ZIP V2 en esta copia del proyecto, ejecuta `.\Iniciar_TrashNet.cmd` y abre la aplicación. Una copia nueva necesita el ZIP V2 para activar el modelo definitivo. [TrashNet AI local](http://127.0.0.1:8501)
 
 Ejecuta estos comandos una sola vez desde la raíz del proyecto. Se recomienda Python 3.13.
 
@@ -40,29 +44,31 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-app.txt
 ```
 
-Si guardaste el ZIP en Descargas, impórtalo y abre la aplicación así.
+Si guardaste el ZIP junto a la carpeta del repositorio, impórtalo desde la raíz del proyecto. Ajusta la ruta si está en otra carpeta.
 
 ```powershell
-.\.venv\Scripts\python.exe importar_resultados_colab.py "$env:USERPROFILE\Downloads\TrashNet_resultados_Colab.zip"
+.\.venv\Scripts\python.exe importar_resultados_colab.py "..\TrashNet_generalizacion_v2.zip"
 .\Iniciar_TrashNet.cmd
 ```
 
-El importador comprueba los tres modelos, el protocolo, la selección y los hashes de los archivos. Guarda cada entrega en `entrega/resultados/<hash>/`, con modelos en `models/` y métricas y gráficas en `reports/`. `entrega/resultados/ACTIVO` identifica la entrega que usa Streamlit. Se conservan las importaciones anteriores. Desde la aplicación puedes consultar el proyecto antes de importar y clasificar en CPU después de activar el modelo. Cada carga admite JPG, JPEG y PNG. El umbral de aviso empieza en 60 % y se puede ajustar en pantalla.
+El importador comprueba los tres modelos, el protocolo, la selección y los hashes. Guarda V2 en `entrega/resultados_v2/<hash>/` y conserva V1 en `entrega/resultados/<hash>/`. Si necesitas instalar el respaldo y tienes el ZIP original, ejecuta `.\.venv\Scripts\python.exe importar_resultados_colab.py "..\TrashNet_resultados_Colab.zip"`. Streamlit abre con V2 cuando está instalado, y el selector permite usar ResNet-50 V1 durante la sesión.
+
+Carga un JPG, JPEG o PNG de un solo residuo centrado, visible, bien iluminado y con fondo sencillo. El aviso se activa por debajo del **60 %**. Una probabilidad alta de Softmax puede acompañar una predicción incorrecta, en especial con basura residual, escenas complejas y objetos fuera de las seis clases. La orientación de separación depende de las reglas locales de reciclaje.
 
 Tras importar, prueba la inferencia real con una foto propia y luego prueba la misma imagen en la aplicación.
 
 ```powershell
-.\.venv\Scripts\python.exe validar_entrega.py "C:\ruta\a\residuo.jpg"
+.\.venv\Scripts\python.exe validar_entrega.py "C:\ruta\a\residuo.jpg" --version V2
 ```
 
 Para ejecutar la validación local con imágenes originales y pruebas sintéticas, primero descarga TrashNet si falta. Las pruebas usan pesos sin entrenar, un modelo pequeño para la reanudación y archivos temporales para la exportación e importación.
 
 ```powershell
 .\.venv\Scripts\python.exe descargar_datos_analista2.py
-.\.venv\Scripts\python.exe -m unittest -v test_analista2 test_proyecto_final
+.\.venv\Scripts\python.exe -m unittest -v test_analista2 test_proyecto_final test_generalizacion_v2
 ```
 
-Consulta la [explicación del sistema](EXPLICACION_PROYECTO.md), el [registro de integración](docs/prompts/integracion_proyecto_final.md) y la [documentación original del Analista 2](README_ANALISTA2.md). Los reportes históricos mantienen sus instrucciones originales de publicación y de reanudación CPU.
+Consulta la [explicación del sistema](EXPLICACION_PROYECTO.md), el [Diario de Trabajo Reflexivo](docs/prompts/validacion_final.md), la [comprobación real de V2 en CPU](reports/generalizacion_v2/validacion_cpu_app.csv) y la [documentación original del Analista 2](README_ANALISTA2.md). Los reportes históricos mantienen sus instrucciones originales de publicación y de reanudación CPU.
 
 ## Preparación original de TrashNet
 

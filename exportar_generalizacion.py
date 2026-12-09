@@ -55,11 +55,11 @@ def export(runs, output):
 
 
 @contextmanager
-def open_experiment(path):
+def open_experiment(path, *, staging_parent=None):
     """Extrae en un directorio temporal, sin escribir en la entrega activa."""
     cfg, signature = protocol()
     expected = set(file_map(Path(".")))
-    with TemporaryDirectory(prefix="trashnet-generalizacion-") as temp, ZipFile(path) as archive:
+    with TemporaryDirectory(prefix="trashnet-generalizacion-", dir=staging_parent) as temp, ZipFile(path) as archive:
         root = Path(temp)
         entries = archive.infolist()
         if (len(entries) != len(expected) + 1

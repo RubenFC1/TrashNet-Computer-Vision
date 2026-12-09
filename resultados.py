@@ -5,6 +5,8 @@ from entrenar_analista2 import MODELS, ROOT
 
 FORMAT = 1
 LOCAL_RESULTS = ROOT / "entrega" / "resultados"
+LOCAL_RESULTS_V2 = ROOT / "entrega" / "resultados_v2"
+REPORT_V2 = ROOT / "reports" / "generalizacion_v2" / "resultados"
 VALIDATION_FILES = (
     "manifest.json", "status.json", "history.csv", "history.json", "curves.png",
     "validation_best.json", "per_class_best.csv", "val_predictions_best.csv",
@@ -35,3 +37,7 @@ def active_results(root=LOCAL_RESULTS):
     if not run.is_dir():
         raise FileNotFoundError("No se encontró la entrega activa.")
     return run
+
+
+def active_v2():
+    return active_results(LOCAL_RESULTS_V2)
