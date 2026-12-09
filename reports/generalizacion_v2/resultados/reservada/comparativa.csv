@@ -1,0 +1,3 @@
+version,model,group,n,correct,accuracy,precision_macro,recall_macro,f1_macro
+referencia_v1,resnet50,todas,60,27,0.45,0.421933621933622,0.45,0.4139933166248955
+candidato_v2,mobilenet_v3_large,todas,60,34,0.5666666666666667,0.5234885620915033,0.5666666666666667,0.5231427523094191

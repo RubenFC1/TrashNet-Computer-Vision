@@ -1,0 +1,13 @@
+sample,version,model,n,errors,errors_without_warning,errors_ge_90
+externa_1,original,mobilenet_v3_large,36,24,16,3
+externa_1,original,efficientnet_b0,36,22,13,3
+externa_1,original,resnet50,36,22,18,8
+externa_1,aumentos_v2,mobilenet_v3_large,36,23,13,3
+externa_1,aumentos_v2,efficientnet_b0,36,19,10,3
+externa_1,aumentos_v2,resnet50,36,21,18,10
+externa_2,original,mobilenet_v3_large,60,28,20,9
+externa_2,original,efficientnet_b0,60,23,13,5
+externa_2,original,resnet50,60,34,24,11
+externa_2,aumentos_v2,mobilenet_v3_large,60,26,20,7
+externa_2,aumentos_v2,efficientnet_b0,60,20,10,5
+externa_2,aumentos_v2,resnet50,60,27,22,15

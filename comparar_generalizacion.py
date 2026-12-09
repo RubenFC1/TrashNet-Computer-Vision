@@ -1,6 +1,7 @@
 """Compara en diagnóstico o evalúa una vez el candidato fijado sobre la muestra reservada."""
 import argparse
 from collections import Counter
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from evaluar_trashnet import matrix_report, read_json
 from exportar_generalizacion import CONFIG, open_experiment
 from inferencia import LABELS
 from preparar_trashnet import DATASET
+from resultados import active_results
 
 REPORT = ROOT / "reports/generalizacion_v2"
 RESERVED = REPORT / "reservada"
@@ -73,10 +75,10 @@ def audit_reserved(download):
     print(f"{len(sources)} fotos reservadas y cotejadas, sin ejecutar inferencia.")
 
 
-def run_inference(sources, photos, candidate, models=None):
+def run_inference(sources, photos, candidate, models=None, *, config_path=CONFIG):
     rows = [row | {"difficulty": row.get("background", row.get("difficulty", "")), "outside": ""}
             for row in sources]
-    predictions = evaluate(rows, candidate, photos, config_path=CONFIG, model_names=models)
+    predictions = evaluate(rows, candidate, photos, config_path=config_path, model_names=models)
     return [p | {"background": p["difficulty"]} for p in predictions]
 
 
@@ -125,7 +127,7 @@ def diagnostic(candidate, output, download):
     print(f"Diagnóstico, sin usar la muestra reservada: {output}")
 
 
-def final_reserved(candidate, selection, download):
+def final_reserved(candidate, selection, download, reference=None):
     output = LOCAL / "reservada"
     if (output / "resultados.json").exists():
         raise ValueError("La evaluación reservada ya se completó en esta copia.")
@@ -137,15 +139,28 @@ def final_reserved(candidate, selection, download):
     lock = {"architecture": winner, "validation": selection["models"][winner],
             "protocol": selection["protocol"], "holdout_manifest": audit["manifiestos"]["externa_3"],
             "rule": "Ganador por F1 macro de validación, fijado antes de inferir la muestra reservada"}
+    if reference is not None:
+        archived = read_json(ROOT / "reports/final/selection.json")
+        if archived["selected_model"] != "resnet50" or read_json(reference / "selection.json") != archived:
+            raise ValueError("La referencia debe ser la entrega histórica de ResNet-50 V1.")
+        baseline = archived["models"]["resnet50"]
+        for path, expected in ((candidate / f"models/{winner}.pt", lock["validation"]["checkpoint_sha256"]),
+                               (reference / "models/resnet50.pt", baseline["checkpoint_sha256"])):
+            if digest(path) != expected:
+                raise ValueError(f"Checkpoint distinto al fijado: {path}")
+        lock["reference"] = {"architecture": "resnet50", "validation": baseline,
+                             "protocol": archived["protocol"]}
     output.mkdir(parents=True, exist_ok=True)
     lock_path = output / "candidato_fijado.json"
     try:
         with lock_path.open("x", encoding="utf-8") as stream:
-            json.dump(lock, stream, ensure_ascii=False, indent=2)
+            json.dump(lock | {"fixed_utc": datetime.now(timezone.utc).isoformat()}, stream,
+                      ensure_ascii=False, indent=2)
     except FileExistsError:
-        if read_json(lock_path) != lock:
+        if {k: v for k, v in read_json(lock_path).items() if k != "fixed_utc"} != lock:
             raise ValueError("La evaluación reservada fue bloqueada para otro candidato.")
-    predictions = run_inference(reserve_sources(download), THIRD_PHOTOS, candidate, [winner])
+    sources = reserve_sources(download)
+    predictions = run_inference(sources, THIRD_PHOTOS, candidate, [winner])
     scores = metrics(predictions)
     save_csv(output / "predicciones.csv", predictions[0].keys(), predictions)
     save_csv(output / "por_categoria.csv", scores["per_class"][0].keys(), scores["per_class"])
@@ -153,6 +168,12 @@ def final_reserved(candidate, selection, download):
               for group in sorted({p["background"] for p in predictions})]
     save_csv(output / "por_fondo.csv", groups[0].keys(), groups)
     matrix_report(output, "confusion_reservada", scores["confusion_matrix"], normalized=False)
+    if reference is not None:
+        baseline_predictions = run_inference(sources, THIRD_PHOTOS, reference, ["resnet50"], config_path=None)
+        baseline_scores = metrics(baseline_predictions)
+        save_csv(output / "predicciones_referencia.csv", baseline_predictions[0].keys(), baseline_predictions)
+        matrix_report(output, "confusion_referencia", baseline_scores["confusion_matrix"], normalized=False)
+        lock["reference_metrics"] = baseline_scores
     save_json(output / "resultados.json", lock | {"metrics": scores, "warning_threshold": THRESHOLD})
     print(f"Evaluación reservada del candidato {winner}: {output}")
 
@@ -165,6 +186,9 @@ def main():
         command.add_argument("--descargar", action="store_true")
         if task != "auditar-reserva":
             command.add_argument("zip", type=Path)
+        if task == "reservada":
+            command.add_argument("--referencia-v1", action="store_true",
+                                 help="Evalúa también el ResNet-50 fijo de la entrega original.")
     args = parser.parse_args()
     if args.task == "auditar-reserva":
         audit_reserved(args.descargar)
@@ -173,7 +197,10 @@ def main():
         if args.task == "diagnostico":
             diagnostic(candidate, LOCAL / "diagnostico" / digest(args.zip), args.descargar)
         else:
-            final_reserved(candidate, selection, args.descargar)
+            reference = active_results() if args.referencia_v1 else None
+            if args.referencia_v1 and reference is None:
+                parser.error("Importa primero la entrega original para usar su referencia.")
+            final_reserved(candidate, selection, args.descargar, reference)
 
 
 if __name__ == "__main__":

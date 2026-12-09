@@ -16,7 +16,7 @@ La [evaluación externa exploratoria](reports/external_validation/INFORME.md) se
 
 En la [segunda evaluación externa](reports/external_validation_v2/INFORME.md), con 60 fotos de residuos individuales y diez por clase, MobileNetV3-Large obtuvo **53,33 %**, EfficientNet-B0 **61,67 %** y ResNet-50 **43,33 %** de exactitud. Las tres arquitecturas acertaron más casos de fondo sencillo que cotidiano. Ninguna acertó los diez ejemplos evaluados de basura residual. Esta comparación describe las muestras y mantiene la selección original de ResNet-50.
 
-La rama `experimento/generalizacion-v2` prepara una segunda corrida con aumentos moderados, una comparación de diagnóstico contra las mismas dos muestras y una tercera muestra externa reservada. El test oficial de TrashNet ya se evaluó con los modelos originales. [Protocolo y comandos del experimento v2](reports/generalizacion_v2/PROTOCOLO.md)
+En el experimento de generalización V2, las tres arquitecturas mejoraron en las dos muestras de diagnóstico. En las 60 fotos reservadas, **MobileNetV3-Large V2 acertó 34/60** frente a **27/60 de ResNet-50 V1**. Ambos acertaron 0/10 en basura residual. El resultado compara arquitecturas y protocolos distintos. ResNet-50 V1 sigue activo y el test oficial de TrashNet se conserva como referencia histórica. [Resultados V2](reports/generalizacion_v2/RESULTADOS.md) · [Protocolo y comandos](reports/generalizacion_v2/PROTOCOLO.md)
 
 ## Entrenar y evaluar en Colab
 

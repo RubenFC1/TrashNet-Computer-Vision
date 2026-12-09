@@ -1,6 +1,6 @@
 # Experimento de generalización v2
 
-Los resultados originales, la entrega activa de ResNet-50 y las dos evaluaciones externas se conservan. Este experimento pregunta si un aumento de datos más variado mejora el desempeño sobre fotos externas. Los resultados del nuevo entrenamiento se obtendrán al ejecutar el notebook con una GPU Tesla T4.
+Los resultados originales, la entrega activa de ResNet-50 y las dos evaluaciones externas se conservan. Este experimento pregunta si un aumento de datos más variado mejora el desempeño sobre fotos externas. La corrida de Colab y la evaluación externa están completas. [Resultados V2](RESULTADOS.md)
 
 ## Diferencia respecto del entrenamiento original
 
@@ -39,10 +39,10 @@ La salida se guarda en `entrega/generalizacion_v2/diagnostico/<sha256_del_zip>/`
 
 Se fijaron **60 fotos distintas de Wikimedia Commons, diez por clase**, con autor, licencia, etiqueta y fondo. Cuatro archivos tienen un lado menor inferior a 512 píxeles. La muestra incluye empaques fotografiados como representaciones de sus materiales y algunas escenas con varios objetos del mismo material dominante. Es una muestra por conveniencia. El cotejo por SHA-256 y dHash, incluyendo reflexión horizontal para las fotos nuevas, no detectó duplicados contra los 2 527 archivos originales ni contra las 42 y 60 imágenes de las muestras previas. El filtro visual puede omitir ciertas transformaciones de una foto. [Manifiesto fijado](reservada/fuentes.csv) · [Cotejo](reservada/cotejo_duplicados.csv) · [Auditoría](reservada/auditoria.json)
 
-Las fotos se guardan localmente en `external_photos_v3/` y se pueden recuperar con el manifiesto. La evaluación reservada se ejecuta una vez que el candidato quedó fijado en el ZIP por F1 macro de validación. Solo se evalúa ese checkpoint. Su hash y el de la muestra quedan registrados antes de inferir. Una ejecución terminada bloquea una nueva evaluación en esa copia local.
+Las fotos se guardan localmente en `external_photos_v3/` y se pueden recuperar con el manifiesto. La evaluación reservada compara el candidato fijado por F1 macro en el ZIP con el ResNet-50 V1 histórico. Los hashes de ambos checkpoints y de la muestra quedan registrados antes de inferir. Una ejecución terminada bloquea una nueva evaluación en esa copia local.
 
 ```powershell
-./.venv/Scripts/python.exe comparar_generalizacion.py reservada "../TrashNet_generalizacion_v2.zip" --descargar
+./.venv/Scripts/python.exe comparar_generalizacion.py reservada "../TrashNet_generalizacion_v2.zip" --referencia-v1 --descargar
 ```
 
-Los resultados quedan en `entrega/generalizacion_v2/reservada/`. El umbral de advertencia sigue en 60 %. Las fotos de diagnóstico y reserva no se incorporan a las particiones de entrenamiento.
+Los resultados quedan en `entrega/generalizacion_v2/reservada/`. El umbral de advertencia sigue en 60 %. Las fotos de diagnóstico y reserva no se incorporan a las particiones de entrenamiento. Para regenerar los reportes desde las predicciones ya guardadas, ejecuta `./.venv/Scripts/python.exe resumir_generalizacion.py "../TrashNet_generalizacion_v2.zip"`.

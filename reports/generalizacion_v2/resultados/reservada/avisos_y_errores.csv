@@ -1,0 +1,3 @@
+version,model,n,errors,errors_without_warning,errors_ge_90
+referencia_v1,resnet50,60,33,26,11
+candidato_v2,mobilenet_v3_large,60,26,18,4

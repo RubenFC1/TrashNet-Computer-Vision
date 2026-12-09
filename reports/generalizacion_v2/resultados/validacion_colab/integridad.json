@@ -1,0 +1,8 @@
+{
+  "zip_sha256": "d9d9f9e0e4a65a06a48e7fdfd3500dd80ab495548d020acdb2e86ef3d7728094",
+  "checkpoints": {
+    "mobilenet_v3_large": "171327ec80cab4140e1e93a5c07e28f5d37a5e65949cce80d16977543c6b2bf1",
+    "efficientnet_b0": "4dc08badbf8d353c25ec43ce7677c3d00ec97d3b5f710a022ddc06bbbcb275cd",
+    "resnet50": "1133c042e504fd67ebb5e01e7eb7cc33f80e2c2ccc7aadfc729e87382e2d59a4"
+  }
+}
