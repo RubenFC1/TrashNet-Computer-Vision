@@ -1,6 +1,16 @@
 # TrashNet AI · Clasificación de residuos
 
-Proyecto universitario de clasificación de imágenes en seis categorías mediante transferencia de aprendizaje. La rama de integración reúne MobileNetV3-Large, EfficientNet-B0 y ResNet-50, un flujo de entrenamiento y evaluación en Google Colab y una demostración local con Streamlit. Los resultados preliminares de EfficientNet-B0 permanecen en [la evidencia del Analista 2](reports/analista2/RESULTADOS.md).
+Proyecto universitario de clasificación de imágenes en seis categorías mediante transferencia de aprendizaje. Tras entrenar las tres arquitecturas en Google Colab con una NVIDIA Tesla T4, **ResNet-50** quedó seleccionado para la demostración local con Streamlit.
+
+## Resultados definitivos
+
+| Arquitectura | Mejor época de 10 | Exactitud val. | F1 macro val. | Exactitud prueba | F1 macro prueba |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MobileNetV3-Large | 7 | 91,53 % | 90,99 % | 91,53 % | 90,74 % |
+| EfficientNet-B0 | 10 | 91,80 % | 90,43 % | 92,59 % | 91,01 % |
+| **ResNet-50** | **7** | **93,39 %** | **92,22 %** | **92,59 %** | **91,79 %** |
+
+ResNet-50 obtuvo el mayor F1 macro en validación. Sobre la prueba reservada acertó **350 de 378**. La confusión más frecuente fue cartón clasificado como papel, con seis casos. La [comparativa original del ZIP](reports/final/comparison.csv) conserva la precisión completa y los tiempos. También están disponibles las [curvas de ResNet-50](reports/final/resnet50/curves.png), su [matriz de prueba](reports/final/resnet50/test_matrix_normalizada.png), los [ejemplos de aciertos y errores](reports/final/resnet50/examples.png) y la [validación local en CPU](reports/final/validacion_cpu.csv). El resultado preliminar de EfficientNet-B0 se conserva en [la evidencia del Analista 2](reports/analista2/RESULTADOS.md).
 
 ## Entrenar y evaluar en Colab
 
@@ -13,6 +23,8 @@ Si se interrumpe Colab, vuelve a ejecutar todas las celdas con la misma carpeta 
 La auditoría de datos verifica hashes y cobertura de las particiones originales sin generar informes nuevos. El entrenamiento usa el disco de Colab para las imágenes y guarda al término de cada época en Drive. Las tres arquitecturas ajustan todas las capas desde el inicio con los mismos criterios, AMP FP16 y GradScaler en entrenamiento, FP32 en validación y prueba, y dos workers. La semilla y el estado de los generadores facilitan reproducir el procedimiento, con posibles diferencias entre GPU o versiones. Se conservan AdamW con `weight_decay=0.01`, recorte con razón 3:4 a 4:3, ausencia de scheduler y mejora estricta para early stopping.
 
 ## Aplicación local en Windows
+
+Si ya se importó el ZIP en esta copia del proyecto, basta con ejecutar `.\Iniciar_TrashNet.cmd` y abrir [la aplicación local](http://127.0.0.1:8501). Una copia nueva necesita el ZIP para activar la clasificación. Los informes versionados en `reports/final/` contienen las evidencias ligeras y la selección original.
 
 Ejecuta estos comandos una sola vez desde la raíz del proyecto. Se recomienda Python 3.13.
 

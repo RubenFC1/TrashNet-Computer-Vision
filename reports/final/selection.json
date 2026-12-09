@@ -1,0 +1,36 @@
+{
+  "selected_model": "resnet50",
+  "metric": "val_f1_macro",
+  "tie_order": [
+    "mobilenet_v3_large",
+    "efficientnet_b0",
+    "resnet50"
+  ],
+  "models": {
+    "mobilenet_v3_large": {
+      "checkpoint_sha256": "a94af93c6c801c431a5ed2e18df0ac7e60eb0aca79aa4e13123ec1b7638a0d55",
+      "val_f1_macro": 0.9099323872027796,
+      "best_epoch": 7,
+      "validation_sha256": "e364b51500624e4cd4e36c6c3fdd7e0099b3cad13053678725feb12c17652fbf"
+    },
+    "efficientnet_b0": {
+      "checkpoint_sha256": "27c6308c509d7b04892e8bf84721d097616c8e17d231a6b9d84c1a3e90f670bd",
+      "val_f1_macro": 0.9043379063514948,
+      "best_epoch": 10,
+      "validation_sha256": "070e03c7f20dbfcbb6b43718f511fe565e398245b392843cdcca556c77e95f18"
+    },
+    "resnet50": {
+      "checkpoint_sha256": "102264d97d8a354caaa6da520981b0aca6299bd140859307305979c05bdb62ae",
+      "val_f1_macro": 0.9222227773131545,
+      "best_epoch": 7,
+      "validation_sha256": "20d4dfae104af7da0e8640b09f274d543f63ad0d381cdca452ed218b904f97d2"
+    }
+  },
+  "protocol": {
+    "config": "aef04c6b32908e62e42409ffaa3083a546131a1d891b7cac59bf446fbaf82c59",
+    "train": "1793df88464a6c8ab59b3faa3334a648d76961a25f065cb075279ae220c3ecc1",
+    "val": "2de4e96db95c75b9caa80d20630cbd9c9cb4fd885aced761073128bdf0a75146"
+  },
+  "reason": "Mayor F1 macro en validación. Los empates exactos siguen el orden de ejecución.",
+  "test_sha256": "bcc3a7a64bec91e161c893fdb333bae257457a2ae4271887a40610db423e1961"
+}

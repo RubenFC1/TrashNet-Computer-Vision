@@ -3,6 +3,7 @@ import csv
 import json
 from pathlib import Path
 
+import altair as alt
 import streamlit as st
 import torch
 
@@ -39,11 +40,14 @@ def classify_tab(run, selection):
     if run is None:
         st.info("Importa los resultados de Colab para activar un modelo entrenado y clasificar imágenes.")
         return
+    name = selection["selected_model"]
+    st.caption(f"Modelo activo · {MODELS[name]}")
     left, right = st.columns([1, 1])
     with left:
         file = st.file_uploader("Imagen del residuo", type=["jpg", "jpeg", "png"],
                                 help="Usa una foto con un residuo centrado y visible.")
-        threshold = st.slider("Umbral de probabilidad baja", 0, 100, 60, format="%d %%")
+        with st.expander("Ajustar umbral de probabilidad"):
+            threshold = st.slider("Umbral de probabilidad baja", 0, 100, 60, format="%d %%")
         if file is None:
             return
         try:
@@ -51,9 +55,8 @@ def classify_tab(run, selection):
         except ValueError as error:
             st.error(str(error))
             return
-        st.image(photo, caption="Imagen cargada", width="stretch")
+        st.image(photo, caption="Imagen cargada", width=480)
     with right:
-        name = selection["selected_model"]
         try:
             model, transform = cached_model(str(run), name)
             scores = classify(photo, model, transform)
@@ -64,9 +67,16 @@ def classify_tab(run, selection):
         st.metric(NAMES[result], f"{scores[result]:.1%}", help="Probabilidad estimada mediante Softmax.")
         if scores[result] < threshold / 100:
             st.warning("Probabilidad baja. Revisa la imagen o identifica el material manualmente.")
-        st.bar_chart({"Categoría": [NAMES[label] for label in LABELS],
-                      "Probabilidad estimada": list(scores.values())},
-                     x="Categoría", y="Probabilidad estimada", color="#0F766E")
+        bars = (alt.Chart(alt.Data(values=[{"Categoría": NAMES[label], "Probabilidad": scores[label]}
+                                           for label in LABELS]))
+                .mark_bar(color="#0F766E", cornerRadiusEnd=3)
+                .encode(y=alt.Y("Categoría:N", sort=list(NAMES.values()), title=None),
+                        x=alt.X("Probabilidad:Q", title="Probabilidad estimada",
+                                scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
+                        tooltip=["Categoría:N", alt.Tooltip("Probabilidad:Q", format=".1%")])
+                .properties(height=205))
+        st.altair_chart(bars, width="stretch")
+        st.markdown("**Orientación de separación**")
         st.write(ADVICE[result])
         st.caption("Softmax no está calibrado como certeza. La aceptación del residuo depende de las reglas locales.")
 
@@ -98,6 +108,8 @@ def project_tab(run, selection):
                                "F1 macro": f"{float(r[f'{split}_f1_macro']):.4f}",
                                "Tiempo de entrenamiento (min)": round(float(r["train_seconds"])/60, 2)}
                               for r in rows], hide_index=True)
+        if (report / "comparison.png").is_file():
+            st.image(str(report / "comparison.png"), caption="Comparativa de validación y prueba", width=850)
         name = st.selectbox("Ver evidencias por arquitectura", list(MODELS), format_func=MODELS.get,
                             index=list(MODELS).index(selection["selected_model"]))
         for file, caption in (("curves.png", "Curvas de entrenamiento y validación"),

@@ -1,0 +1,15 @@
+real,predicted,count
+cardboard,paper,4
+glass,plastic,4
+metal,glass,4
+paper,cardboard,4
+trash,paper,4
+plastic,glass,2
+plastic,metal,2
+plastic,paper,2
+cardboard,metal,1
+glass,paper,1
+metal,plastic,1
+paper,plastic,1
+paper,trash,1
+trash,glass,1

@@ -1,0 +1,14 @@
+# Diario de Trabajo Reflexivo · Validación final
+
+## Solicitud
+
+Integrar el ZIP del entrenamiento terminado en Colab, verificar las evidencias y el modelo seleccionado, probar la demostración en CPU y publicar los reportes ligeros y la documentación en la rama de integración. El encargo conserva ResNet-50, las particiones y las métricas del experimento.
+
+## Verificaciones y ajustes
+
+- Se importaron los tres checkpoints con el script del proyecto. La carga estricta en CPU, los hashes, el orden de las seis clases y la firma del protocolo coincidieron. La entrega activó ResNet-50 automáticamente. No fue necesario convertir los pesos.
+- Se recalcularon las métricas y matrices de las tres arquitecturas a partir de las predicciones exportadas. Se comprobaron las 378 rutas y etiquetas de cada partición evaluada, además de la integridad de los PNG. Se conservaron los reportes y manifiestos del ZIP byte por byte en `reports/final/`.
+- Con ResNet-50 se verificaron un ejemplo de cada categoría y un segundo ejemplo de vidrio para el aviso de baja probabilidad. Las predicciones CPU coincidieron con las del ZIP para esas imágenes. El caso de aviso dio aproximadamente 40,28 %. El [registro CPU](../../reports/final/validacion_cpu.csv) conserva las seis probabilidades por imagen. La muestra fue elegida para comprobar la aplicación, sin usarla para estimar el desempeño del modelo.
+- Para la demostración, la pantalla identifica el modelo activo, muestra las probabilidades de forma horizontal en una escala fija de 0 a 100 %, separa la orientación de reciclaje y deja el umbral en un panel desplegable. La pestaña de resultados incorpora la gráfica comparativa del ZIP.
+
+Las evidencias históricas del Analista 2 siguen en `reports/analista2/`. El manifiesto en `reports/final/bundle.json` corresponde al paquete completo y conserva los hashes de sus archivos, incluidos los pesos que se mantienen en la entrega local.

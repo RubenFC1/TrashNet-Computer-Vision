@@ -30,6 +30,12 @@ Se guardan el mejor estado según F1 macro de validación y el estado completo p
 
 El ZIP incluye predicciones y ejemplos visuales para investigar los errores. El conteo de confusiones indica qué pares conviene revisar. Distinguir causas como reflejos, etiquetas impresas o recortes requiere examinar las imágenes, por lo que el reporte automático conserva las evidencias y no atribuye causas sin revisión.
 
+## Qué observamos en el experimento final
+
+Las tres redes completaron diez épocas en una NVIDIA Tesla T4 de Google Colab. **ResNet-50** se seleccionó con los pesos de su séptima época, que alcanzaron **93,39 % de exactitud y 92,22 % de F1 macro en validación**. En prueba obtuvo **92,59 % de exactitud, 91,79 % de F1 macro y 350 aciertos de 378**. EfficientNet-B0 acertó la misma cantidad en prueba y obtuvo un F1 macro de 91,01 %. Esto muestra por qué conviene observar la exactitud y el F1 macro juntos en un conjunto desbalanceado.
+
+El error más frecuente de ResNet-50 fue predecir papel en seis imágenes de cartón. La matriz indica la frecuencia del error, y las imágenes permiten examinar los casos individualmente. La comprobación local en CPU usó un ejemplo correcto por clase y un ejemplo de baja probabilidad elegidos de la prueba ya evaluada. Esa comprobación sirve para verificar el funcionamiento de la aplicación y la concordancia con Colab. [Comparativa](reports/final/comparison.csv) · [Matriz de confusión](reports/final/resnet50/test_matrix_absoluta.png) · [Inferencias de comprobación](reports/final/validacion_cpu.csv)
+
 ## Flujo y archivos
 
 | Archivo | Responsabilidad |
